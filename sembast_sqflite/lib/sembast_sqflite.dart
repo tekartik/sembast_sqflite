@@ -38,6 +38,20 @@ export 'src/database_factory_sqflite.dart' show DatabaseFactorySqfliteExtension;
 ///
 /// Not available on the web: use `databaseFactoryWeb` from
 /// `package:sembast_web` there.
+///
+/// [onConfigure], when given, is called with the sqflite database each time
+/// [sqfliteDatabaseFactory] opens a SQLite file (once while it stays open in
+/// the process, sqflite keeping one instance per path), first, before sembast
+/// reads or creates its tables, outside any transaction: the place for the
+/// connection settings, the journal mode (`db.setJournalMode('WAL')`), the
+/// key of an encrypted database (`PRAGMA key`, which must be the first
+/// statement), `PRAGMA busy_timeout` or `PRAGMA synchronous`. It must not
+/// change the tables, which sembast owns. An exception it throws fails the
+/// open.
 DatabaseFactory getDatabaseFactorySqflite(
-  sqflite.DatabaseFactory sqfliteDatabaseFactory,
-) => src.DatabaseFactorySqflite(sqfliteDatabaseFactory);
+  sqflite.DatabaseFactory sqfliteDatabaseFactory, {
+  sqflite.OnDatabaseConfigureFn? onConfigure,
+}) => src.DatabaseFactorySqflite(
+  sqfliteDatabaseFactory,
+  onConfigure: onConfigure,
+);

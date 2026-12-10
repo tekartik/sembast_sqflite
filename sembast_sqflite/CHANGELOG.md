@@ -1,3 +1,9 @@
+## 2.2.5
+
+* `onConfigure` option of `getDatabaseFactorySqflite`: called with the sqflite database each time a
+  SQLite file is opened, before sembast reads or creates its tables, to set the journal mode (WAL),
+  an encryption key or other pragmas
+
 ## 2.2.4+2
 
 * Documentation: changes of another process (`checkForChanges`), one path spelling per file, no

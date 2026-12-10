@@ -19,8 +19,13 @@ var _debug = false; // devWarning(true); // false
 /// same sqflite factory (directly with sqflite or with another sembast
 /// sqflite factory) closes the connection sembast uses.
 class JdbFactorySqflite implements jdb.JdbFactory {
-  /// Sqflite factory
-  JdbFactorySqflite(this.sqfliteDatabaseFactory);
+  /// Sqflite factory, [onConfigure] being called each time a SQLite file is
+  /// opened.
+  JdbFactorySqflite(this.sqfliteDatabaseFactory, {this.onConfigure});
+
+  /// Called with the sqflite database each time a SQLite file is opened,
+  /// before sembast reads or creates its tables, null for none.
+  final sqflite.OnDatabaseConfigureFn? onConfigure;
 
   static const _sqfliteDbVersion = 1;
   var _lastId = 0;
@@ -79,6 +84,7 @@ class JdbFactorySqflite implements jdb.JdbFactory {
       path,
       options: sqflite.OpenDatabaseOptions(
         version: _sqfliteDbVersion,
+        onConfigure: onConfigure,
         onCreate: (db, version) async {
           await initDatabase(db);
         },

@@ -59,6 +59,54 @@ Future main() async {
       }
     });
 
+    test('onConfigure WAL, at each open', () async {
+      var calls = 0;
+      var walFactory = getDatabaseFactorySqflite(
+        databaseFactoryFfi,
+        onConfigure: (db) async {
+          calls++;
+          await db.setJournalMode('WAL');
+        },
+      );
+      var record = StoreRef<String, String>.main().record('key');
+      const dbName = 'on_configure_wal.db';
+      await walFactory.deleteDatabase(dbName);
+      var db = await walFactory.openDatabase(dbName);
+      expect(calls, 1);
+      await record.put(db, 'value');
+      await db.close();
+
+      db = await walFactory.openDatabase(dbName);
+      expect(calls, 2);
+      expect(await record.get(db), 'value');
+      await db.close();
+
+      // WAL is kept in the file.
+      var sqfliteDb = await databaseFactoryFfi.openDatabase(dbName);
+      try {
+        expect(
+          (await sqfliteDb.rawQuery('PRAGMA journal_mode')).first.values.first,
+          'wal',
+        );
+      } finally {
+        await sqfliteDb.close();
+      }
+    });
+
+    test('onConfigure exception fails the open', () async {
+      const dbName = 'on_configure_error.db';
+      await factory.deleteDatabase(dbName);
+      var failing = getDatabaseFactorySqflite(
+        databaseFactoryFfi,
+        onConfigure: (_) => throw StateError('onConfigure'),
+      );
+      await expectLater(failing.openDatabase(dbName), throwsStateError);
+
+      // The file opens again without it.
+      var db = await factory.openDatabase(dbName);
+      await db.close();
+    });
+
     test('exists', () async {
       var store = StoreRef<String, String>.main();
       var record = store.record('key');

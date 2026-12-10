@@ -6,7 +6,8 @@ description: >-
   robust storage), creating the factory with
   getDatabaseFactorySqflite(sqfliteDatabaseFactory) from sqflite on Flutter
   iOS/Android/macOS or from sqflite_common_ffi (databaseFactoryFfi,
-  sqfliteFfiInit) on desktop, Dart VM and unit tests, database path handling
+  sqfliteFfiInit) on desktop, Dart VM and unit tests, its onConfigure option
+  (WAL journal mode, encryption key, pragmas), database path handling
   (getDatabasesPath, path_provider getApplicationSupportDirectory),
   openDatabase options, sqfliteImportPageSize, limitations (main isolate only,
   no web) and how the unchanged sembast API is used afterwards.
@@ -87,6 +88,15 @@ final DatabaseFactory databaseFactorySqflite = getDatabaseFactorySqflite(
 * Create the factory once (a top-level `final` or a singleton) and share it.
   Each call to `getDatabaseFactorySqflite()` creates an independent factory
   with its own list of open databases and its own `sqfliteImportPageSize`.
+* SQLite settings: `getDatabaseFactorySqflite(factory, onConfigure: (db) =>
+  db.setJournalMode('WAL'))` (since 2.2.5). It is called with the sqflite
+  database each time a SQLite file is opened (not again while it stays open
+  in the process), before sembast reads or creates its tables. Put
+  connection settings there only: the journal mode (`setJournalMode`, not
+  `execute('PRAGMA journal_mode=WAL')`, which Android rejected before
+  sqflite_android 2.4.5), `PRAGMA key` of an encrypted database as the first
+  statement, `busy_timeout`, `synchronous`. Never create or change tables
+  there. An exception fails the open.
 * Use from the main isolate only. Do not open a `sembast_sqflite` database
   from a secondary isolate.
 
