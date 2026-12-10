@@ -5,14 +5,9 @@ import 'package:sqflite_common/sqlite_api.dart' as sqflite;
 
 /// Sembast factory on top of sqflite.
 class DatabaseFactorySqflite extends DatabaseFactoryJdb {
-  /// Sembast factory on top of [sqfliteDatabaseFactory], [onConfigure] being
-  /// called each time a SQLite file is opened.
-  DatabaseFactorySqflite(
-    sqflite.DatabaseFactory sqfliteDatabaseFactory, {
-    sqflite.OnDatabaseConfigureFn? onConfigure,
-  }) : super(
-         JdbFactorySqflite(sqfliteDatabaseFactory, onConfigure: onConfigure),
-       );
+  /// Sembast factory on top of [sqfliteDatabaseFactory].
+  DatabaseFactorySqflite(sqflite.DatabaseFactory sqfliteDatabaseFactory)
+    : super(JdbFactorySqflite(sqfliteDatabaseFactory));
 }
 
 /// Cast to implementation

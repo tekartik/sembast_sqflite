@@ -69,21 +69,6 @@ Future<void> demo(Database db) async {
   `path_provider`'s `getApplicationSupportDirectory()`, is used as is. An existing app must keep its path: a new path
   opens a new, empty database.
 
-## SQLite settings: WAL, encryption, pragmas
-
-`onConfigure` is called with the sqflite database each time a SQLite file is opened, before sembast reads or creates
-its tables:
-
-```dart
-final factory = getDatabaseFactorySqflite(
-  sqflite.databaseFactory,
-  onConfigure: (db) => db.setJournalMode('WAL'),
-);
-```
-
-Use it for connection settings only (`PRAGMA key` of an encrypted database, `busy_timeout`, `synchronous`): the tables
-belong to sembast.
-
 ## Why
 
 You might wonder why...sembast already has its own io format. However sembast io is not cross process safe and one
