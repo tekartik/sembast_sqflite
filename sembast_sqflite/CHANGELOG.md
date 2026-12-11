@@ -1,4 +1,4 @@
-## 2.2.4+2
+## 2.2.4+3
 
 * Documentation: changes of another process (`checkForChanges`), one path spelling per file, no
   corruption recovery, foreign sqlite files, storage format fixed
