@@ -171,5 +171,73 @@ Future main() async {
       }
        */
     });
+
+    // The settings of the SQLite file come from the sqflite factory given
+    // (README, 'WAL mode and SQLite settings').
+    group('sqflite factory settings', () {
+      var record = StoreRef<String, String>.main().record('key');
+
+      /// The journal mode kept in the file [dbName].
+      Future<Object?> journalMode(String dbName) async {
+        var sqfliteDb = await databaseFactoryFfi.openDatabase(dbName);
+        try {
+          return (await sqfliteDb.rawQuery(
+            'PRAGMA journal_mode',
+          )).first.values.first;
+        } finally {
+          await sqfliteDb.close();
+        }
+      }
+
+      test('databaseFactoryFfiWal', () async {
+        var walFactory = getDatabaseFactorySqflite(databaseFactoryFfiWal);
+        const dbName = 'wal_factory.db';
+        await walFactory.deleteDatabase(dbName);
+        var db = await walFactory.openDatabase(dbName);
+        await record.put(db, 'value');
+        await db.close();
+
+        db = await walFactory.openDatabase(dbName);
+        expect(await record.get(db), 'value');
+        await db.close();
+        expect(await journalMode(dbName), 'wal');
+      });
+
+      test('withDefaultOpenOptions, at each open', () async {
+        var calls = 0;
+        var configured = getDatabaseFactorySqflite(
+          databaseFactoryFfi.withDefaultOpenOptions(
+            DefaultOpenDatabaseOptions(
+              onConfigure: (db) async {
+                calls++;
+                await db.setJournalMode('WAL');
+                await db.execute('PRAGMA synchronous = NORMAL');
+              },
+            ),
+          ),
+        );
+        const dbName = 'default_open_options.db';
+        await configured.deleteDatabase(dbName);
+        var db = await configured.openDatabase(dbName);
+        expect(calls, 1);
+        await record.put(db, 'value');
+        await db.close();
+
+        db = await configured.openDatabase(dbName);
+        expect(calls, 2);
+        expect(await record.get(db), 'value');
+        await db.close();
+        expect(await journalMode(dbName), 'wal');
+      });
+
+      test('default, no WAL', () async {
+        const dbName = 'no_wal.db';
+        await factory.deleteDatabase(dbName);
+        var db = await factory.openDatabase(dbName);
+        await record.put(db, 'value');
+        await db.close();
+        expect(await journalMode(dbName), 'delete');
+      });
+    });
   });
 }

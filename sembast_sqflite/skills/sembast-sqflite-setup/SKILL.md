@@ -90,6 +90,28 @@ final DatabaseFactory databaseFactorySqflite = getDatabaseFactorySqflite(
 * Use from the main isolate only. Do not open a `sembast_sqflite` database
   from a secondary isolate.
 
+### WAL mode and SQLite settings
+
+* `sembast_sqflite` has no option for the SQLite settings: it opens its file
+  with the sqflite factory it is given, so the settings are those of that
+  factory.
+* WAL mode: `getDatabaseFactorySqflite(sqflite.databaseFactorySqflitePluginWal)`
+  (Android, iOS, macOS; `package:sqflite/sqflite.dart`, since 2.4.7-1:
+  managed by Android there, no manifest value, the pragma at each open on iOS
+  and macOS) or `getDatabaseFactorySqflite(ffi.databaseFactoryFfiWal)`
+  (Windows, Linux, VM, tests; `package:sqflite_common_ffi/sqflite_ffi.dart`,
+  since 2.4.8-1).
+* Other settings (`synchronous`, an encryption key, any pragma):
+  `sqfliteFactory.withDefaultOpenOptions(sqflite.DefaultOpenDatabaseOptions(
+  onConfigure: (db) async { await db.setJournalMode('WAL'); ... }))`
+  (sqflite_common 2.5.18-1, exported by sqflite and sqflite_common_ffi). It is
+  called with the sqflite database at each open, before sembast reads or
+  creates its tables.
+* Those versions are pre-releases for now: a constraint must name them
+  (`sqflite_common_ffi: ^2.4.8-1`), pub prefers a stable version otherwise.
+* The processes sharing the file must be on the same machine (WAL does not
+  work on a network file system) and should all open it in the same mode.
+
 ### Paths
 
 * `factory.openDatabase(path)` forwards `path` as-is to the sqflite factory.

@@ -69,6 +69,68 @@ Future<void> demo(Database db) async {
   `path_provider`'s `getApplicationSupportDirectory()`, is used as is. An existing app must keep its path: a new path
   opens a new, empty database.
 
+## WAL mode and SQLite settings
+
+`sembast_sqflite` opens its SQLite file with the sqflite factory it is given. To open it in
+[write-ahead logging](https://www.sqlite.org/wal.html) (WAL) mode, give it a factory that does:
+
+| Platform | sqflite factory | Since |
+|---|---|---|
+| Flutter Android, iOS, macOS | `databaseFactorySqflitePluginWal` from `package:sqflite/sqflite.dart` | sqflite 2.4.7-1 |
+| Flutter Windows, Linux, Dart VM, unit tests | `databaseFactoryFfiWal` from `package:sqflite_common_ffi/sqflite_ffi.dart` | sqflite_common_ffi 2.4.8-1 |
+
+```dart
+import 'package:sembast_sqflite/sembast_sqflite.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+
+/// Sembast sqflite based database factory, its SQLite files in WAL mode.
+final databaseFactorySqflite = getDatabaseFactorySqflite(
+  sqflite.databaseFactorySqflitePluginWal,
+);
+```
+
+On Android the WAL mode is the one managed by Android, without the
+`com.tekartik.sqflite.wal_enabled` manifest value; on the other platforms
+`PRAGMA journal_mode = WAL` runs at each open. On desktop, the Dart VM and in unit tests:
+
+```dart
+import 'package:sembast_sqflite/sembast_sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as sqflite;
+
+/// Sembast sqflite based database factory, its SQLite files in WAL mode.
+final databaseFactorySqflite = getDatabaseFactorySqflite(
+  sqflite.databaseFactoryFfiWal,
+);
+```
+
+For other settings (`synchronous`, an encryption key, any pragma), give a sqflite factory default
+open options (`withDefaultOpenOptions`, sqflite_common 2.5.18-1): their `onConfigure` is called
+with the sqflite database each time the file is opened, before sembast reads or creates its
+tables.
+
+```dart
+import 'package:sembast_sqflite/sembast_sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as sqflite;
+
+final databaseFactorySqflite = getDatabaseFactorySqflite(
+  sqflite.databaseFactoryFfi.withDefaultOpenOptions(
+    sqflite.DefaultOpenDatabaseOptions(
+      onConfigure: (db) async {
+        await db.setJournalMode('WAL');
+        await db.execute('PRAGMA synchronous = NORMAL');
+      },
+    ),
+  ),
+);
+```
+
+* These sqflite versions are pre-releases for now: write them in the `pubspec.yaml`
+  (`sqflite: ^2.4.7-1`, `sqflite_common_ffi: ^2.4.8-1`, `sqflite_common: ^2.5.18-1`), `pub add`
+  takes the latest stable version.
+* WAL keeps two more files next to the database (`-wal` and `-shm`). The processes sharing the
+  file must be on the same machine (no network file system), and should all open it in the same
+  mode.
+
 ## Why
 
 You might wonder why...sembast already has its own io format. However sembast io is not cross process safe and one
